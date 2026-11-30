@@ -1,6 +1,7 @@
 // Importa o módulo nativo 'readline' do Node.js, 
 // permitindo a interação com o usuário através da linha de comando (terminal).
 const readline = require("readline");
+const { text } = require("stream/consumers");
 
 /**
  * Faz uma pergunta no terminal e aguarda a resposta do usuário de forma assíncrona.
@@ -90,7 +91,7 @@ exports.extractDataFromMessage = (webMessage) => {
         userJid,
         replyJid,
         isReply,
-        commandName: commandWithoutPrefix.toLowerCase(),
+        commandName: exports.formatCommand(commandWithoutPrefix),
         args: exports.splitByCharacters(args.join(" "), ["\\", "|", "/"])
     };
 };
@@ -111,4 +112,28 @@ exports.splitByCharacters = (str, characters) => {
         .split(regex)
         .map((s) => s.trim())
         .filter(Boolean);
+};
+
+/**
+ * Formata o texto do comando para o padrão padronizado (minúsculo e sem acentos).
+ * @param {string} text - O nome cru do comando.
+ * @returns {string} - O comando formatado.
+ */
+exports.formatCommand = (text) => {
+    if (!text) return "";
+    
+    // Remove acentos, caracteres especiais e converte para letras minúsculas.
+    return exports.removeAccentsAndSpecialCharacters(text.toLowerCase().trim());
+};
+
+/**
+ * Remove acentos e caracteres diacríticos de uma string.
+ * @param {string} text - O texto contendo acentos.
+ * @returns {string} - O texto limpo sem acentuação.
+ */
+exports.removeAccentsAndSpecialCharacters = (text) => {
+    if (!text) return "";
+
+    // Utiliza a normalização NFD para separar as letras de seus acentos e os remove por regex.
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 };
