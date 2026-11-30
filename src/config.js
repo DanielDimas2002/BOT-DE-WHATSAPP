@@ -1,2 +1,5 @@
-// Define e exporta uma constante que armazena um valor de tempo em milissegundos (500ms = meio segundo).
+// Define e exporta o tempo de espera (timeout) por evento em milissegundos (500ms).
 exports.TIMEOUT_IN_MILLISECONDS_BY_EVENT = 500;
+
+// Define e exporta o prefixo padrão usado para acionar os comandos do bot.
+exports.PREFIX = "/";
