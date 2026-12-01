@@ -1,3 +1,5 @@
+const { extractDataFromMessage, baileyIs } = require('./utils'); // Ajuste o caminho se necessário
+
 /**
  * Carrega e retorna um conjunto de funções utilitárias comuns 
  * vinculadas ao socket atual e à mensagem recebida.
@@ -7,12 +9,22 @@
  * @returns {Object} Um objeto contendo métodos auxiliares para interagir com o chat.
  */
 exports.loadCommonFunctions = ({ socket, webMessage }) => {
-    // É aqui que você centraliza funções que serão usadas repetidas vezes pelos comandos,
-    // como responder mensagens, enviar mídias, verificar o remetente, etc.
-    
+    // Extrai os dados diretamente da mensagem usando a função utilitária
+    const { remoteJid, userJid, isReply } = extractDataFromMessage(webMessage);
+
+    // Identifica o tipo de mídia usando a função baileyIs
+    const isImage = baileyIs(webMessage, "image");
+    const isVideo = baileyIs(webMessage, "video");
+    const isSticker = baileyIs(webMessage, "sticker");
+
     return {
-        // Exemplo conceitual do que você pode colocar aqui dentro futuramente:
-        // reply: (text) => socket.sendMessage(webMessage.key.remoteJid, { text }, { quoted: webMessage }),
-        // sender: webMessage.key.participant || webMessage.key.remoteJid
+        socket,
+        webMessage,
+        remoteJid,
+        userJid,
+        isReply,
+        isImage,
+        isVideo,
+        isSticker
     };
 };

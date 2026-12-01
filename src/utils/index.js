@@ -137,3 +137,8 @@ exports.removeAccentsAndSpecialCharacters = (text) => {
     // Utiliza a normalização NFD para separar as letras de seus acentos e os remove por regex.
     return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 };
+
+/**
+ * Verifica se a mensagem (ou a mensagem citada) possui um determinado tipo de contexto/mídia (ex: imagem, vídeo).
+ * @param {Object} webMessage - O objeto da mensagem do Baileys.
+ * @param {string} context - O tipo de conteúdo a ser verificado (ex: "
