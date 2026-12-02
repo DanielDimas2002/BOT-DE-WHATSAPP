@@ -2,6 +2,9 @@
 // permitindo a interação com o usuário através da linha de comando (terminal).
 const readline = require("readline");
 const { text } = require("stream/consumers");
+const path = require("path");
+const {writeFile} = require("fs/promises");
+const {TEMP_DIR} = require("../config")
 
 /**
  * Faz uma pergunta no terminal e aguarda a resposta do usuário de forma assíncrona.
@@ -139,6 +142,39 @@ exports.removeAccentsAndSpecialCharacters = (text) => {
 };
 
 /**
- * Verifica se a mensagem (ou a mensagem citada) possui um determinado tipo de contexto/mídia (ex: imagem, vídeo).
- * @param {Object} webMessage - O objeto da mensagem do Baileys.
- * @param {string} context - O tipo de conteúdo a ser verificado (ex: "
+ * Realiza o download de uma mídia recebida (como imagem ou vídeo) e a salva temporariamente no disco.
+ * @param {Object} webMessage - O objeto da mensagem do Baileys contendo a mídia.
+ * @param {string} fileName - O nome que o arquivo salvo deverá ter.
+ * @param {string} context - O tipo de conteúdo da mídia (ex: "image", "video").
+ * @param {string} extension - A extensão do arquivo (ex: "png", "mp4").
+ * @returns {Promise<string|null>} - Retorna o caminho ou nome do arquivo salvo, ou null se não houver mídia.
+ */
+exports.download = async (webMessage, fileName, context, extension) => {
+    // Busca o conteúdo da mídia na mensagem ou na mensagem citada.
+    const content = this.getContent(webMessage, context);
+
+    // Se não encontrar o conteúdo, encerra a função retornando nulo.
+    if (!content) {
+        return null;
+    }
+
+    // Faz o download da mídia em formato de fluxo (stream) utilizando o Baileys.
+    const stream = await downloadContentFromMessage(content, context);
+
+    // Cria um buffer vazio para acumular os pedaços (chunks) do arquivo recebido.
+    let buffer = Buffer.from([]);
+
+    // Percorre cada pedaço do stream e os concatena no buffer principal.
+    for await (const chunk of stream) {
+        buffer = Buffer.concat([buffer, chunk]);
+    } 
+
+    // Define o caminho completo onde o arquivo temporário será armazenado.
+    const filePath = path.resolve(TEMP_DIR, `${fileName}.${extension}`);
+
+    // Salva o arquivo binário no disco utilizando o caminho correto.
+    await writeFile(filePath, buffer);
+
+    // Retorna o caminho completo do arquivo salvo.
+    return filePath;
+};
