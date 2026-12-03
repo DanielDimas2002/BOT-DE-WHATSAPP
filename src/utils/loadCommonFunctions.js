@@ -1,3 +1,4 @@
+const { BOT_EMOJI } = require('../config');
 const { extractDataFromMessage, baileyIs } = require('./utils'); // Ajuste o caminho se necessário
 
 /**
@@ -47,6 +48,102 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
         return await download(webMessage, fileName, "video", "mp4");
     };
 
+    /**
+     * Envia uma mensagem de texto simples para o chat atual, prefixada com o emoji do bot.
+     * @param {string} text - O conteúdo da mensagem de texto.
+     * @returns {Promise<Object>} - O objeto de resposta do envio da mensagem.
+     */
+    const sendText = async (text) => {
+        return await socket.sendMessage(remoteJid, {text: `${BOT_EMOJI} ${text}`})
+    }
+
+    /**
+     * Envia uma mensagem respondendo (citando) a mensagem original recebida.
+     * @param {string} text - O conteúdo da mensagem de resposta.
+     * @returns {Promise<Object>} - O objeto de resposta do envio.
+     */
+    const sendReply = async (text) => {
+        return await socket.sendMessage(remoteJid, {text: `${BOT_EMOJI} ${text}`}, {quoted: webMessage});
+    };
+
+    /**
+     * Envia uma reação com emoji para a mensagem recebida.
+     * @param {string} emoji - O emoji que será usado na reação.
+     * @returns {Promise<Object>} - O objeto de resposta da reação.
+     */
+    const sendReact = async (emoji) => {
+        return await socket.sendMessage(remoteJid, {
+            react : {
+                text: emoji,
+                key: webMessage.key,
+            },
+        });
+    };
+
+    /**
+     * Reage à mensagem com um emoji de sucesso (✅).
+     */
+    const sendSuccessReact = async () => {
+        return await sendReact("✅");
+    }
+
+    /**
+     * Reage à mensagem com um emoji de espera/carregamento (⏳).
+     */
+    const sendWaiReact = async () => {
+        return await sendReact("⏳");
+    }
+
+    /**
+     * Reage à mensagem com um emoji de aviso (⚠️).
+     */
+    const sendWarninReact = async () => {
+        return await sendReact("⚠️");
+    }
+
+    /**
+     * Reage à mensagem com um emoji de erro (❌).
+     */
+    const sendErroReact = async () => {
+        return await sendReact("❌");
+    }
+
+    /**
+     * Reage com sucesso e envia uma resposta citando o usuário.
+     * @param {string} text - O texto da mensagem de sucesso.
+     */
+    const sendSuccessReply = async (text) => {
+        await sendSuccessReact();
+        return await sendReply(`Operação bem-sucedida ✅ ${text}`);
+    };
+
+    /**
+     * Reage com espera e envia uma resposta de aviso para aguardar.
+     * @param {string} text - O texto da mensagem de espera.
+     */
+    const sendWaitRaply = async (text) => {
+        await sendWaiReact();
+        return await sendWaitRaply(`⏳ Aguarde! ${text}`);
+    }
+
+    /**
+     * Reage com aviso e envia uma resposta de atenção.
+     * @param {string} text - O texto da mensagem de aviso.
+     */
+    const sendWarningReply = async (text) => {
+        await sendWarningReply();
+        return await sendReply(`⚠️ Atenção! ${text}`);
+    }
+
+    /**
+     * Reage com erro e envia uma resposta de falha.
+     * @param {string} text - O texto da mensagem de erro.
+     */
+    const sendErrorReply = async (text) => {
+        await sendErrorReact();
+        return await sendReply(`❌ Erro! ${text}`);
+    }
+    
     // Retorna um objeto consolidado contendo o socket, os dados da mensagem e as funções de download e verificação.
     return {
         socket,
