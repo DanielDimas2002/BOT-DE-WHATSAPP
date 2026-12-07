@@ -1,5 +1,5 @@
 const { BOT_EMOJI } = require('../config');
-const { extractDataFromMessage, baileyIs } = require('./utils');
+const { extractDataFromMessage, baileyIs, download } = require('./utils');
 const fs = require("fs");
 
 /**
@@ -11,8 +11,8 @@ const fs = require("fs");
  * @returns {Object} Um objeto contendo métodos auxiliares para interagir com o chat.
  */
 exports.loadCommonFunctions = ({ socket, webMessage }) => {
-    // Extrai os dados principais da mensagem (remetente, JID, se é resposta, etc.) usando a função utilitária.
-    const { remoteJid, userJid, isReply } = extractDataFromMessage(webMessage);
+    
+    const { remoteJid, userJid, prefix, commandName, args, isReply, replyJid } = extractDataFromMessage(webMessage);
 
     // Identifica o tipo de mídia contida na mensagem (imagem, vídeo ou figurinha) usando a função baileyIs.
     const isImage = baileyIs(webMessage, "image");
@@ -21,31 +21,28 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
 
     /**
      * Função auxiliar interna para realizar o download de uma imagem recebida.
-     * @param {Object} webMessage - O objeto da mensagem contendo a imagem.
      * @param {string} fileName - O nome que será dado ao arquivo salvo.
      * @returns {Promise<string|null>} - O caminho do arquivo salvo ou null.
      */
-    const downloadImage = async (webMessage, fileName) => {
+    const downloadImage = async (fileName) => {
         return await download(webMessage, fileName, "image", "png");
     };
 
     /**
      * Função auxiliar interna para realizar o download de uma figurinha (sticker) recebida.
-     * @param {Object} webMessage - O objeto da mensagem contendo a figurinha.
      * @param {string} fileName - O nome que será dado ao arquivo salvo.
      * @returns {Promise<string|null>} - O caminho do arquivo salvo ou null.
      */
-    const downloadSticker = async (webMessage, fileName) => {
+    const downloadSticker = async (fileName) => {
         return await download(webMessage, fileName, "sticker", "webp");
     };
 
     /**
      * Função auxiliar interna para realizar o download de um vídeo recebido.
-     * @param {Object} webMessage - O objeto da mensagem contendo o vídeo.
      * @param {string} fileName - O nome que será dado ao arquivo salvo.
      * @returns {Promise<string|null>} - O caminho do arquivo salvo ou null.
      */
-    const downloadVideo = async (webMessage, fileName) => {
+    const downloadVideo = async (fileName) => {
         return await download(webMessage, fileName, "video", "mp4");
     };
 
@@ -55,8 +52,8 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
      * @returns {Promise<Object>} - O objeto de resposta do envio da mensagem.
      */
     const sendText = async (text) => {
-        return await socket.sendMessage(remoteJid, { text: `${BOT_EMOJI} ${text}` })
-    }
+        return await socket.sendMessage(remoteJid, { text: `${BOT_EMOJI} ${text}` });
+    };
 
     /**
      * Envia uma mensagem respondendo (citando) a mensagem original recebida.
@@ -86,28 +83,28 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
      */
     const sendSuccessReact = async () => {
         return await sendReact("✅");
-    }
+    };
 
     /**
      * Reage à mensagem com um emoji de espera/carregamento (⏳).
      */
     const sendWaiReact = async () => {
         return await sendReact("⏳");
-    }
+    };
 
     /**
      * Reage à mensagem com um emoji de aviso (⚠️).
      */
     const sendWarninReact = async () => {
         return await sendReact("⚠️");
-    }
+    };
 
     /**
      * Reage à mensagem com um emoji de erro (❌).
      */
     const sendErroReact = async () => {
         return await sendReact("❌");
-    }
+    };
 
     /**
      * Reage com sucesso e envia uma resposta citando o usuário.
@@ -124,28 +121,28 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
      */
     const sendWaitRaply = async (text) => {
         await sendWaiReact();
-        return await sendWaitRaply(`⏳ Aguarde! ${text}`);
-    }
+        return await sendReply(`⏳ Aguarde! ${text}`); 
+    };
 
     /**
      * Reage com aviso e envia uma resposta de atenção.
      * @param {string} text - O texto da mensagem de aviso.
      */
     const sendWarningReply = async (text) => {
-        await sendWarningReply();
-        return await sendReply(`⚠️ Atenção! ${text}`);
-    }
+        await sendWarninReact();
+        return await sendReply(`⚠️ Atenção! ${text}`); 
+    };
 
     /**
      * Reage com erro e envia uma resposta de falha.
      * @param {string} text - O texto da mensagem de erro.
      */
     const sendErrorReply = async (text) => {
-        await sendErrorReact();
+        await sendErroReact();
         return await sendReply(`❌ Erro! ${text}`);
-    }
+    };
 
-   /**
+    /**
      * Envia uma figurinha (sticker) a partir de um arquivo local para o chat atual.
      * @param {string} file - O caminho do arquivo de figurinha no disco.
      * @returns {Promise<Object>} - O objeto de resposta do envio da figurinha.
@@ -167,9 +164,10 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
         });
     };
 
-    // Retorna um objeto consolidado contendo o socket, os dados da mensagem e as funções de download e verificação.
+    // Retorna todas as propriedades e funções consolidadas para os comandos
     return {
         socket,
+        webMessage,
         remoteJid,
         userJid,
         prefix,
@@ -180,7 +178,9 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
         isVideo,
         isSticker,
         replyJid,
-        webMessage,
+        downloadImage,
+        downloadSticker,
+        downloadVideo,
         sendText,
         sendReply,
         sendImageFromFile,
@@ -188,7 +188,11 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
         sendReact,
         sendSuccessReact,
         sendWaiReact,
-        sendErrorReply,
         sendWarninReact,
+        sendErroReact,
+        sendSuccessReply,
+        sendWaitRaply,
+        sendWarningReply,
+        sendErrorReply,
     };
 };
