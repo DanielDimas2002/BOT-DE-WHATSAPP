@@ -1,5 +1,6 @@
 const { BOT_EMOJI } = require('../config');
-const { extractDataFromMessage, baileyIs } = require('./utils'); // Ajuste o caminho se necessário
+const { extractDataFromMessage, baileyIs } = require('./utils');
+const fs = require("fs");
 
 /**
  * Carrega e retorna um conjunto de funções utilitárias comuns 
@@ -54,7 +55,7 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
      * @returns {Promise<Object>} - O objeto de resposta do envio da mensagem.
      */
     const sendText = async (text) => {
-        return await socket.sendMessage(remoteJid, {text: `${BOT_EMOJI} ${text}`})
+        return await socket.sendMessage(remoteJid, { text: `${BOT_EMOJI} ${text}` })
     }
 
     /**
@@ -63,7 +64,7 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
      * @returns {Promise<Object>} - O objeto de resposta do envio.
      */
     const sendReply = async (text) => {
-        return await socket.sendMessage(remoteJid, {text: `${BOT_EMOJI} ${text}`}, {quoted: webMessage});
+        return await socket.sendMessage(remoteJid, { text: `${BOT_EMOJI} ${text}` }, { quoted: webMessage });
     };
 
     /**
@@ -73,7 +74,7 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
      */
     const sendReact = async (emoji) => {
         return await socket.sendMessage(remoteJid, {
-            react : {
+            react: {
                 text: emoji,
                 key: webMessage.key,
             },
@@ -143,19 +144,51 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
         await sendErrorReact();
         return await sendReply(`❌ Erro! ${text}`);
     }
-    
+
+   /**
+     * Envia uma figurinha (sticker) a partir de um arquivo local para o chat atual.
+     * @param {string} file - O caminho do arquivo de figurinha no disco.
+     * @returns {Promise<Object>} - O objeto de resposta do envio da figurinha.
+     */
+    const sendStickerFromFile = async (file) => {
+        return await socket.sendMessage(remoteJid, {
+            sticker: fs.readFileSync(file),
+        });
+    };
+
+    /**
+     * Envia uma imagem a partir de um arquivo local para o chat atual.
+     * @param {string} file - O caminho do arquivo de imagem no disco.
+     * @returns {Promise<Object>} - O objeto de resposta do envio da imagem.
+     */
+    const sendImageFromFile = async (file) => {
+        return await socket.sendMessage(remoteJid, {
+            image: fs.readFileSync(file),
+        });
+    };
+
     // Retorna um objeto consolidado contendo o socket, os dados da mensagem e as funções de download e verificação.
     return {
         socket,
-        webMessage,
         remoteJid,
         userJid,
+        prefix,
+        commandName,
+        args,
         isReply,
         isImage,
         isVideo,
         isSticker,
-        downloadImage,
-        downloadSticker,
-        downloadVideo
+        replyJid,
+        webMessage,
+        sendText,
+        sendReply,
+        sendImageFromFile,
+        sendStickerFromFile,
+        sendReact,
+        sendSuccessReact,
+        sendWaiReact,
+        sendErrorReply,
+        sendWarninReact,
     };
 };
