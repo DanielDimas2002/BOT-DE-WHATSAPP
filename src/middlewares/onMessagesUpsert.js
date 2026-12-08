@@ -1,3 +1,6 @@
+const {loadCommonFunctions} = require("../utils/loadCommonFunctions");
+const {dynamicCommand} = require("../utils/dynamicCommand");
+
 /**
  * Evento acionado sempre que novas mensagens chegam (ou são atualizadas) no WhatsApp.
  * @param {Object} param0 - Objeto contendo o socket da conexão e a lista de mensagens recebidas.
