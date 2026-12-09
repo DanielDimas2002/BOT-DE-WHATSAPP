@@ -1,5 +1,6 @@
 // Importa a função 'connect' do arquivo de conexão que criamos anteriormente
 const { connect } = require("./connection");
+const {load} = require("./load");
 
 /**
  * Função principal assíncrona para iniciar o bot.

@@ -1,7 +1,7 @@
 const { verifyPrefix, hasTypeOrCommand } = require("../middlewares");
 const { checkPermission } = require("../middlewares/checkPermission");
-const { DangerError, WarningError, InvalidParameterError } = require("../erros"); 
-const { findCommandImport } = require("../load"); 
+const { DangerError, WarningError, InvalidParameterError } = require("../erros");
+const { findCommandImport } = require("../load");
 
 /**
  * Executa dinamicamente o comando correspondente à mensagem recebida,
@@ -13,8 +13,6 @@ const { findCommandImport } = require("../load");
  * @param {Function} paramsHandler.sendErrorReply - Helper para enviar resposta de erro.
  * @returns {Promise<void>}
  */
-
-const {findCommandImport} = require(".");
 exports.dynamicCommand = async (paramsHandler) => {
     const { commandName, prefix, sendWarningReply, sendErrorReply } = paramsHandler;
 

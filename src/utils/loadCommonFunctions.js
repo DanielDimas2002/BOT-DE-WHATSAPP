@@ -1,9 +1,9 @@
-const { BOT_EMOJI } = require('../config');
-const { extractDataFromMessage, baileyIs, download } = require('./utils');
+const { BOT_EMOJI } = require("../config");
+const { extractDataFromMessage, baileyIs, download } = require("./index");
 const fs = require("fs");
 
 /**
- * Carrega e retorna um conjunto de funções utilitárias comuns 
+ * Carrega e retorna um conjunto de funções utilitárias comuns
  * vinculadas ao socket atual e à mensagem recebida.
  * @param {Object} param0 - Objeto contendo o socket e a mensagem web.
  * @param {import('@whiskeysockets/baileys').WASocket} param0.socket - Instância do socket do Baileys.
@@ -11,8 +11,8 @@ const fs = require("fs");
  * @returns {Object} Um objeto contendo métodos auxiliares para interagir com o chat.
  */
 exports.loadCommonFunctions = ({ socket, webMessage }) => {
-    
-    const { remoteJid, userJid, prefix, commandName, args, isReply, replyJid } = extractDataFromMessage(webMessage);
+    const { remoteJid, userJid, prefix, commandName, args, isReply, replyJid } =
+        extractDataFromMessage(webMessage);
 
     // Identifica o tipo de mídia contida na mensagem (imagem, vídeo ou figurinha) usando a função baileyIs.
     const isImage = baileyIs(webMessage, "image");
@@ -49,27 +49,36 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
     /**
      * Envia uma mensagem de texto simples para o chat atual, prefixada com o emoji do bot.
      * @param {string} text - O conteúdo da mensagem de texto.
-     * @returns {Promise<Object>} - O objeto de resposta do envio da mensagem.
+     * @returns {Promise<Object|undefined>} - O objeto de resposta do envio da mensagem.
      */
     const sendText = async (text) => {
-        return await socket.sendMessage(remoteJid, { text: `${BOT_EMOJI} ${text}` });
+        if (!remoteJid) return;
+        return await socket.sendMessage(remoteJid, {
+            text: `${BOT_EMOJI} ${text}`,
+        });
     };
 
     /**
      * Envia uma mensagem respondendo (citando) a mensagem original recebida.
      * @param {string} text - O conteúdo da mensagem de resposta.
-     * @returns {Promise<Object>} - O objeto de resposta do envio.
+     * @returns {Promise<Object|undefined>} - O objeto de resposta do envio.
      */
     const sendReply = async (text) => {
-        return await socket.sendMessage(remoteJid, { text: `${BOT_EMOJI} ${text}` }, { quoted: webMessage });
+        if (!remoteJid) return;
+        return await socket.sendMessage(
+            remoteJid,
+            { text: `${BOT_EMOJI} ${text}` },
+            { quoted: webMessage }
+        );
     };
 
     /**
      * Envia uma reação com emoji para a mensagem recebida.
      * @param {string} emoji - O emoji que será usado na reação.
-     * @returns {Promise<Object>} - O objeto de resposta da reação.
+     * @returns {Promise<Object|undefined>} - O objeto de resposta da reação.
      */
     const sendReact = async (emoji) => {
+        if (!remoteJid || !webMessage?.key) return;
         return await socket.sendMessage(remoteJid, {
             react: {
                 text: emoji,
@@ -88,21 +97,21 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
     /**
      * Reage à mensagem com um emoji de espera/carregamento (⏳).
      */
-    const sendWaiReact = async () => {
+    const sendWaitReact = async () => {
         return await sendReact("⏳");
     };
 
     /**
      * Reage à mensagem com um emoji de aviso (⚠️).
      */
-    const sendWarninReact = async () => {
+    const sendWarningReact = async () => {
         return await sendReact("⚠️");
     };
 
     /**
      * Reage à mensagem com um emoji de erro (❌).
      */
-    const sendErroReact = async () => {
+    const sendErrorReact = async () => {
         return await sendReact("❌");
     };
 
@@ -119,9 +128,9 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
      * Reage com espera e envia uma resposta de aviso para aguardar.
      * @param {string} text - O texto da mensagem de espera.
      */
-    const sendWaitRaply = async (text) => {
-        await sendWaiReact();
-        return await sendReply(`⏳ Aguarde! ${text}`); 
+    const sendWaitReply = async (text) => {
+        await sendWaitReact();
+        return await sendReply(`⏳ Aguarde! ${text}`);
     };
 
     /**
@@ -129,8 +138,8 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
      * @param {string} text - O texto da mensagem de aviso.
      */
     const sendWarningReply = async (text) => {
-        await sendWarninReact();
-        return await sendReply(`⚠️ Atenção! ${text}`); 
+        await sendWarningReact();
+        return await sendReply(`⚠️ Atenção! ${text}`);
     };
 
     /**
@@ -138,16 +147,17 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
      * @param {string} text - O texto da mensagem de erro.
      */
     const sendErrorReply = async (text) => {
-        await sendErroReact();
+        await sendErrorReact();
         return await sendReply(`❌ Erro! ${text}`);
     };
 
     /**
      * Envia uma figurinha (sticker) a partir de um arquivo local para o chat atual.
      * @param {string} file - O caminho do arquivo de figurinha no disco.
-     * @returns {Promise<Object>} - O objeto de resposta do envio da figurinha.
+     * @returns {Promise<Object|undefined>} - O objeto de resposta do envio da figurinha.
      */
     const sendStickerFromFile = async (file) => {
+        if (!remoteJid) return;
         return await socket.sendMessage(remoteJid, {
             sticker: fs.readFileSync(file),
         });
@@ -156,9 +166,10 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
     /**
      * Envia uma imagem a partir de um arquivo local para o chat atual.
      * @param {string} file - O caminho do arquivo de imagem no disco.
-     * @returns {Promise<Object>} - O objeto de resposta do envio da imagem.
+     * @returns {Promise<Object|undefined>} - O objeto de resposta do envio da imagem.
      */
     const sendImageFromFile = async (file) => {
+        if (!remoteJid) return;
         return await socket.sendMessage(remoteJid, {
             image: fs.readFileSync(file),
         });
@@ -187,11 +198,11 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
         sendStickerFromFile,
         sendReact,
         sendSuccessReact,
-        sendWaiReact,
-        sendWarninReact,
-        sendErroReact,
+        sendWaitReact,
+        sendWarningReact,
+        sendErrorReact,
         sendSuccessReply,
-        sendWaitRaply,
+        sendWaitReply,
         sendWarningReply,
         sendErrorReply,
     };

@@ -1,0 +1,24 @@
+# Dependências do Node.js
+node_modules/
+
+# Sessão e credenciais do WhatsApp (Baileys) - NUNCA subir para o GitHub!
+assets/auth/
+
+# Arquivos temporários gerados pelo bot (mídias baixadas/processadas)
+assets/temp/*
+!assets/temp/.gitkeep
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+
+# Logs e debug
+logs/
+*.log
+npm-debug.log*
+
+# Arquivos de sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
