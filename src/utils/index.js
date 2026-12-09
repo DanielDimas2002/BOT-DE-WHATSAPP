@@ -4,7 +4,9 @@ const readline = require("readline");
 const path = require("path");
 const { writeFile } = require("fs/promises");
 const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
-const { TEMP_DIR } = require("../config");
+const { TEMP_DIR, COMMANDS_DIR } = require("../config");
+const fs = require("fs");
+const { commands } = require("../commands/_sample");
 
 /**
  * Faz uma pergunta no terminal e aguarda a resposta do usuário de forma assíncrona.
@@ -47,7 +49,7 @@ exports.extractDataFromMessage = (webMessage) => {
     const textMessage = webMessage.message?.conversation;
     const extendedTextMessage = webMessage.message?.extendedTextMessage;
     const extendedTextMessageText = extendedTextMessage?.text;
-    
+
     // Extrai legendas caso a mensagem contenha imagem ou vídeo.
     const imageMessageText = webMessage.message?.imageMessage?.caption;
     const videoMessageText = webMessage.message?.videoMessage?.caption;
@@ -71,8 +73,8 @@ exports.extractDataFromMessage = (webMessage) => {
     const isReply = !!extendedTextMessage && !!extendedTextMessage.contextInfo?.quotedMessage;
 
     // Obtém o identificador (JID) de quem foi respondido, caso exista.
-    const replyJid = (!!extendedTextMessage && !!extendedTextMessage.contextInfo?.participant) 
-        ? extendedTextMessage.contextInfo.participant 
+    const replyJid = (!!extendedTextMessage && !!extendedTextMessage.contextInfo?.participant)
+        ? extendedTextMessage.contextInfo.participant
         : null;
 
     // Limpa o JID do usuário remetente, removendo caracteres extras de identificação de dispositivo.
@@ -80,7 +82,7 @@ exports.extractDataFromMessage = (webMessage) => {
 
     // Divide a mensagem em partes: a primeira palavra é o comando e o restante são os argumentos.
     const [command, ...args] = fullMessage.split(" ");
-    
+
     // Extrai o caractere inicial do comando (ex: '!', '/', '.').
     const prefix = command.charAt(0);
 
@@ -124,9 +126,19 @@ exports.splitByCharacters = (str, characters) => {
  */
 exports.formatCommand = (text) => {
     if (!text) return "";
-    
+
     // Remove acentos, caracteres especiais e converte para letras minúsculas.
     return exports.removeAccentsAndSpecialCharacters(text.toLowerCase().trim());
+};
+
+/**
+ * Remove caracteres especiais, espaços e símbolos, mantendo apenas letras (A–Z, a–z) e números (0–9).
+ * @param {string} text - O texto original a ser filtrado.
+ * @returns {string} - String contendo apenas caracteres alfanuméricos.
+ */
+exports.onlyLettersAndNumbers = (text) => {
+    // Substitui qualquer caractere que não seja letra ASCII ou número por uma string vazia.
+    return text.replace(/[^a-zA-Z0-9]/g, "");
 };
 
 /**
@@ -155,11 +167,13 @@ exports.baileyIs = (webMessage, context) => {
  * Recupera o objeto de conteúdo específico da mensagem ou da mensagem citada.
  * @param {Object} webMessage - O objeto da mensagem do Baileys.
  * @param {string} context - O contexto da mídia (ex: "image", "video").
- * @returns {Object|undefined}
+ * @returns {Object|undefined} - Objeto da mídia encontrada ou `undefined` se não existir.
  */
 exports.getContent = (webMessage, context) => {
+    // 1º tenta obter o conteúdo direto na mensagem atual (ex.: imageMessage, videoMessage);
+    // 2º caso não exista, procura na mensagem citada/respondida dentro de contextInfo.
     return (
-        webMessage.message?.[`${context}Message`] || 
+        webMessage.message?.[`${context}Message`] ||
         webMessage.message?.extendedTextMessage?.contextInfo?.quotedMessage?.[
             `${context}Message`
         ]
@@ -189,7 +203,7 @@ exports.download = async (webMessage, fileName, context, extension) => {
 
     for await (const chunk of stream) {
         buffer = Buffer.concat([buffer, chunk]);
-    } 
+    }
 
     const filePath = path.resolve(TEMP_DIR, `${fileName}.${extension}`);
 
@@ -197,4 +211,77 @@ exports.download = async (webMessage, fileName, context, extension) => {
     await writeFile(filePath, buffer);
 
     return filePath;
+};
+
+/**
+ * Busca e retorna o módulo de um comando específico e sua categoria (permissão)
+ * a partir do nome formatado informado pelo usuário.
+ * @param {string} commandName - Nome do comando já formatado (minúsculo e sem acentos).
+ * @returns {{ type: string, command: Object|null }} - Tipo (pasta) e módulo do comando encontrado.
+ */
+exports.findCommandImport = (commandName) => {
+    // Carrega todos os comandos mapeados por subdiretório (admin, member, owner).
+    const commandImports = exports.readCommandsImports();
+
+    let typeReturn = "";
+    let targetCommandReturn = null;
+
+    // Percorre cada categoria (ex.: "admin", "member", "owner") e sua lista de comandos.
+    for (const [type, commands] of Object.entries(commandImports)) {
+        if (!commands.length) {
+            continue;
+        }
+
+        // Procura o comando cujo array `commands` (aliases) contenha o nome digitado.
+        const targetCommand = commands.find((cmd) =>
+            cmd.commands
+                ?.map((alias) => exports.formatCommand(alias))
+                .includes(commandName)
+        );
+
+        // Se encontrou, armazena a categoria e o objeto do comando e interrompe o loop.
+        if (targetCommand) {
+            typeReturn = type;
+            targetCommandReturn = targetCommand;
+            break;
+        }
+    }
+
+    return {
+        type: typeReturn,
+        command: targetCommandReturn,
+    };
+};
+
+/**
+ * Lê dinamicamente todas as subpastas de comandos e importa os módulos válidos (.js ou .ts),
+ * ignorando arquivos que começam com "_".
+ * @returns {Object.<string, Array<Object>>} - Objeto mapeando cada pasta aos seus comandos importados.
+ */
+exports.readCommandsImports = () => {
+    // Lista apenas os subdiretórios dentro da pasta principal de comandos.
+    const subdirectories = fs
+        .readdirSync(COMMANDS_DIR, { withFileTypes: true })
+        .filter((directory) => directory.isDirectory())
+        .map((directory) => directory.name);
+
+    const commandImports = {};
+
+    // Para cada subpasta, filtra os arquivos válidos e importa cada módulo.
+    for (const subdir of subdirectories) {
+        const subdirectoryPath = path.join(COMMANDS_DIR, subdir);
+
+        const files = fs
+            .readdirSync(subdirectoryPath)
+            .filter(
+                (file) =>
+                    !file.startsWith("_") &&
+                    (file.endsWith(".js") || file.endsWith(".ts"))
+            )
+            .map((file) => require(path.join(subdirectoryPath, file)));
+
+        commandImports[subdir] = files;
+    }
+
+    return commandImports;
 };

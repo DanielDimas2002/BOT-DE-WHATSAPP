@@ -13,6 +13,8 @@ const { findCommandImport } = require("../load");
  * @param {Function} paramsHandler.sendErrorReply - Helper para enviar resposta de erro.
  * @returns {Promise<void>}
  */
+
+const {findCommandImport} = require(".");
 exports.dynamicCommand = async (paramsHandler) => {
     const { commandName, prefix, sendWarningReply, sendErrorReply } = paramsHandler;
 
