@@ -1,7 +1,7 @@
 const { verifyPrefix, hasTypeOrCommand } = require("../middlewares");
 const { checkPermission } = require("../middlewares/checkPermission");
 const { DangerError, WarningError, InvalidParameterError } = require("../erros");
-const { findCommandImport } = require("../load");
+const { findCommandImport } = require("./index");
 
 /**
  * Executa dinamicamente o comando correspondente à mensagem recebida,

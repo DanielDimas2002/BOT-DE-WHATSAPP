@@ -17,7 +17,7 @@ exports.onMessagesUpsert = async ({ socket, messages }) => {
     const webMessage = messages[0];
 
     // Carrega funções utilitárias comuns injetando o socket e a mensagem atual para facilitar o uso nos comandos.
-    const commonFunctions = loadCommonFunction({ socket, webMessage });
+    const commonFunctions = loadCommonFunctions({ socket, webMessage });
 
     // Executa o sistema de comandos dinâmicos, passando as funções e dados da mensagem.
     await dynamicCommand(commonFunctions);

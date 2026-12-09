@@ -8,6 +8,7 @@ const {load} = require("./load");
 async function start() {
     // Aguarda o estabelecimento da conexão e a criação do socket do WhatsApp
     const socket = await connect();
+    load(socket);
     
     // A função 'load' precisa ser criada.
     console.log("Bot conectado com sucesso! Pronto para carregar os módulos.");
