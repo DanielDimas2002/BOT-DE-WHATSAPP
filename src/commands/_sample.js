@@ -1,10 +1,10 @@
-const {PREFIX} = require("../config");
+const { PREFIX } = require("../config");
 
 module.exports = {
     name: "comando",
     description: "Descrição do comando",
-    commnds: ["comando1", "comando2"],
-    useage: `${PREFIX}comando`,
+    commands: ["comando1", "comando2"],
+    usage: `${PREFIX}comando`,
     handle: async ({}) => {
         // código do comando
     },

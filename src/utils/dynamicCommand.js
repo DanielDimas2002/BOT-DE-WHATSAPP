@@ -34,7 +34,7 @@ exports.dynamicCommand = async (paramsHandler) => {
         // Executa o comando passando todos os parâmetros e o nível de permissão.
         await command.handle({ ...paramsHandler, type });
     } catch (error) {
-        console.error(error);
+
 
         if (error instanceof InvalidParameterError) {
             await sendWarningReply(`Parâmetros inválidos! ${error.message}`);
@@ -44,6 +44,7 @@ exports.dynamicCommand = async (paramsHandler) => {
             await sendErrorReply(error.message);
         } else {
             const currentCommandName = command?.name || commandName;
+            console.error(error);
             await sendErrorReply(
                 `Ocorreu um erro ao executar o comando ${currentCommandName}! O desenvolvedor foi notificado! 📋 *Detalhes:* ${error.message}`
             );
