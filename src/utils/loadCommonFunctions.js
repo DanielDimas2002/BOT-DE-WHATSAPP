@@ -1,6 +1,7 @@
 const { BOT_EMOJI } = require("../config");
 const { extractDataFromMessage, baileyIs, download } = require("./index");
 const fs = require("fs");
+const {waitMessage} = require("../utils/messages");
 
 /**
  * Carrega e retorna um conjunto de funções utilitárias comuns
@@ -130,7 +131,7 @@ exports.loadCommonFunctions = ({ socket, webMessage }) => {
      */
     const sendWaitReply = async (text) => {
         await sendWaitReact();
-        return await sendReply(`⏳ Aguarde! ${text}`);
+        return await sendReply(`⏳ Aguarde! ${text || waitMessage}`);
     };
 
     /**
